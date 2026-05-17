@@ -18,7 +18,19 @@
   --r:14px; --rs:9px;
 }
 *{box-sizing:border-box;margin:0;padding:0;}
-html,body{height:100%;font-family:'Heebo',sans-serif;background:var(--bg);color:var(--t1);}
+html,body{height:100%;font-family:'Heebo',sans-serif;background:var(--bg);color:var(--t1);position:relative;}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:-1;
+  background:radial-gradient(circle at 20% 18%, rgba(59,130,246,.14), transparent 15%),
+             radial-gradient(circle at 85% 22%, rgba(249,115,22,.1), transparent 12%),
+             linear-gradient(145deg, rgba(255,255,255,.04), rgba(255,255,255,0) 35%, rgba(255,255,255,.05) 65%, rgba(255,255,255,0));
+  background-size:220% 220%;opacity:.85;animation:bgFlow 28s linear infinite;
+}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:-1;
+  background-image:radial-gradient(circle at 50% 50%, rgba(255,255,255,.08) 0%, transparent 18%),
+                    radial-gradient(circle at 10% 80%, rgba(130,208,255,.08) 0%, transparent 14%);
+  opacity:.6;
+}
+@keyframes bgFlow{0%{background-position:0% 0%}50%{background-position:100% 100%}100%{background-position:0% 0%}}
 
 /* ─── SCROLLBAR ─── */
 ::-webkit-scrollbar{width:5px;} ::-webkit-scrollbar-track{background:var(--bg);}
@@ -402,6 +414,7 @@ input:checked+.tg-slider::before{transform:translateX(18px);}
     <aside class="sidebar">
       <button class="ni active" onclick="showPage('dashboard',this)"><span class="ico">📋</span> לוח בקרה<span class="nbadge" id="badge-cnt">0</span></button>
       <button class="ni" onclick="showPage('history',this)"><span class="ico">📜</span> היסטוריה</button>
+      <button class="ni" onclick="showPage('business',this)"><span class="ico">🏢</span> עסקים</button>
       <button class="ni" onclick="showPage('users',this)"><span class="ico">👥</span> משתמשים</button>
       <button class="ni" onclick="showPage('settings',this)"><span class="ico">⚙️</span> הגדרות</button>
       <button class="ni" onclick="showPage('reports',this)"><span class="ico">📊</span> דוחות</button>
@@ -439,6 +452,20 @@ input:checked+.tg-slider::before{transform:translateX(18px);}
       <div class="page" id="page-history">
         <input class="search" id="hsearch" placeholder="🔍 חיפוש לפי שם, מכשיר, שירות..." oninput="renderHistory()">
         <div class="clist" id="hlist"></div>
+      </div>
+
+      <!-- BUSINESS -->
+      <div class="page" id="page-business">
+        <div class="sh"><div class="st">פניות עסקים</div></div>
+        <div class="clist" id="bclist"></div>
+        <div class="scard" style="margin-top:20px;">
+          <h3>🏢 חברות מנויים</h3>
+          <div id="sub-list"></div>
+          <div class="add-row" style="margin-top:10px;flex-wrap:wrap;gap:10px;">
+            <input class="fi" id="sub-name" placeholder="שם החברה" style="flex:1;min-width:180px;">
+            <button class="btn btn-acc" style="flex:none;" onclick="addSub()">➕ הוסף חברה</button>
+          </div>
+        </div>
       </div>
 
       <!-- SETTINGS -->
@@ -625,6 +652,7 @@ input:checked+.tg-slider::before{transform:translateX(18px);}
         <div class="fg"><label class="fl">מחיר (₪)</label><input class="fi" id="nc-price" type="number" placeholder="0"></div>
         <div class="fg"><label class="fl">עדיפות</label>
           <select class="fs" id="nc-pri"><option value="normal">רגילה</option><option value="urgent">דחופה 🔴</option></select></div>
+        <div class="fg"><label class="fl"><input type="checkbox" id="nc-business" style="margin-left:8px;vertical-align:middle;"> פנייה עסקית</label></div>
       </div>
       <div class="fg"><label class="fl">תיאור</label><textarea class="ft" id="nc-desc"></textarea></div>
       <div style="display:flex;gap:8px">
@@ -641,7 +669,7 @@ input:checked+.tg-slider::before{transform:translateX(18px);}
 // ════════════════════════════════════════════
 //  DATA
 // ════════════════════════════════════════════
-const KC='sc_calls',KS='sc_services',KST='sc_settings',KSEC='sc_security',KUSERS='sc_users';
+const KC='sc_calls',KS='sc_services',KST='sc_settings',KSEC='sc_security',KUSERS='sc_users',KSBIZ='sc_subscribers';
 
 const defSvc=()=>[
   // Smartphone
@@ -693,6 +721,12 @@ const defUsers=()=>[
 ];
 const loadUsers=()=>lj(KUSERS)||defUsers();
 const saveUsers=d=>sj(KUSERS,d);
+
+const defSubs=()=>[
+  'חברת אבטחת מידע פרו','מנוי עסקים חכם','חברת שירותי IT כל הארץ'
+];
+const loadSubs=()=>lj(KSBIZ)||defSubs();
+const saveSubs=d=>sj(KSBIZ,d);
 
 const S_ORD=['new','approved','picked','fixing','ready','done'];
 const S_LBL={new:'חדשה',approved:'מאושרת',picked:'נאסף',fixing:'בתיקון',ready:'מוכן לאיסוף',done:'הושלם'};
@@ -860,6 +894,7 @@ function showPage(name,el){
   document.querySelectorAll('.ni').forEach(n=>n.classList.remove('active'));
   el.classList.add('active');
   if(name==='history') renderHistory();
+  if(name==='business'){ renderBusiness(); renderSubs(); }
   if(name==='users') renderUsers();
   if(name==='settings') loadSettingsUI();
   if(name==='reports') renderReports();
@@ -933,6 +968,20 @@ function renderUsers(){
   `).join('');
 }
 
+function renderSubs(){
+  const subs=loadSubs();
+  const list=document.getElementById('sub-list');
+  if(!list) return;
+  if(!subs.length){
+    list.innerHTML='<div class="empty-state">אין חברות מנויים רשומות כרגע.</div>';
+    return;
+  }
+  list.innerHTML=subs.map((s,i)=>`
+    <div class="svc-item"><span class="svc-nm">${s}</span>
+      <div class="ibt" onclick="delSub(${i})">🗑</div>
+    </div>`).join('');
+}
+
 function createUser(){
   const name=document.getElementById('user-name').value.trim();
   const phone=document.getElementById('user-phone').value.trim();
@@ -952,6 +1001,25 @@ function deleteUser(id){
   saveUsers(users);
   renderUsers();
   toast('המשתמש הוסר','ok');
+}
+
+function addSub(){
+  const name=document.getElementById('sub-name').value.trim();
+  if(!name){toast('הזן שם חברה','err');return;}
+  const subs=loadSubs();
+  subs.push(name);
+  saveSubs(subs);
+  document.getElementById('sub-name').value='';
+  renderSubs();
+  toast('חברה למנויים נוספה','ok');
+}
+
+function delSub(index){
+  const subs=loadSubs();
+  subs.splice(index,1);
+  saveSubs(subs);
+  renderSubs();
+  toast('החברה הוסרה','ok');
 }
 
 // ════════════════════════════════════════════
@@ -1123,6 +1191,7 @@ function buildActs(c){
   b+=`<button class="btn btn-b" onclick="openReceipt(${c.id})">🧾 קבלה</button>`;
   b+=`<button class="btn btn-wa" onclick="sendWA(${c.id})">📱 וואטסאפ</button>`;
   b+=`<button class="btn btn-b" onclick="saveNote(${c.id})">💾 שמור</button>`;
+  b+=`<button class="btn btn-r" onclick="deleteCall(${c.id})">🗑️ מחק קריאה</button>`;
   return b;
 }
 
@@ -1133,6 +1202,24 @@ function saveNote(id){
   c.notes=document.getElementById('d-note').value;
   c.price=document.getElementById('d-price').value;
   saveCalls(calls); toast('נשמר ✓','ok');
+}
+
+function deleteCall(id){
+  const calls=loadCalls().filter(x=>x.id!==id);
+  saveCalls(calls);
+  closeDetD();
+  renderDashboard();
+  if(document.getElementById('page-history').classList.contains('active')) renderHistory();
+  if(document.getElementById('page-business').classList.contains('active')) renderBusiness();
+  toast('הקריאה נמחקה','ok');
+}
+
+function renderBusiness(){
+  const calls=loadCalls().filter(c=>c.business);
+  const list=document.getElementById('bclist');
+  list.innerHTML='';
+  if(!calls.length){list.innerHTML='<div class="empty"><div class="ei">🏢</div><p>אין פניות עסקיות להצגה</p></div>';return;}
+  calls.forEach(c=>list.appendChild(makeCard(c)));
 }
 
 function rateCall(id,r){
@@ -1202,6 +1289,7 @@ function createCall(){
     device:document.getElementById('nc-dev').value,
     service:sv[0],price:document.getElementById('nc-price').value||sv[1],
     priority:document.getElementById('nc-pri').value,
+    business:document.getElementById('nc-business').checked,
     desc:document.getElementById('nc-desc').value,
     status:'new',date:todayStr(),notes:'',
     log:[{status:'new',time:nowStr()}],rating:0
@@ -1210,6 +1298,7 @@ function createCall(){
   saveCalls(calls);
   document.getElementById('nc-mov').classList.remove('open');
   ['nc-name','nc-phone','nc-desc','nc-price'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('nc-business').checked=false;
   renderDashboard();
   toast(`✅ קריאה #${call.id} נפתחה`,'ok');
   sendNotifEmail(call);
@@ -1344,7 +1433,7 @@ function toast(msg,type='info'){
 if(!localStorage.getItem(KC)){
   saveCalls([
     {id:1,client:'ישראל כהן',phone:'050-1111111',device:'סמארטפון',service:'החלפת מסך',price:350,priority:'normal',desc:'מסך שבור',status:'new',date:'13/5/2026',notes:'',log:[{status:'new',time:'13/5/2026 09:00'}],rating:0},
-    {id:2,client:'שרה לוי',phone:'052-2222222',device:'מחשב נייד',service:'שחזור נתונים',price:200,priority:'urgent',desc:'דיסק קשיח',status:'fixing',date:'12/5/2026',notes:'',log:[{status:'new',time:'12/5/2026 10:00'},{status:'approved',time:'12/5/2026 11:00'},{status:'picked',time:'12/5/2026 14:00'},{status:'fixing',time:'13/5/2026 09:00'}],rating:0},
+    {id:2,client:'שרה לוי',phone:'052-2222222',device:'מחשב נייד',service:'שחזור נתונים',price:200,priority:'urgent',business:true,desc:'דיסק קשיח',status:'fixing',date:'12/5/2026',notes:'',log:[{status:'new',time:'12/5/2026 10:00'},{status:'approved',time:'12/5/2026 11:00'},{status:'picked',time:'12/5/2026 14:00'},{status:'fixing',time:'13/5/2026 09:00'}],rating:0},
     {id:3,client:'דוד אברהם',phone:'054-3333333',device:'טאבלט',service:'החלפת סוללה',price:120,priority:'normal',desc:'',status:'ready',date:'11/5/2026',notes:'',log:[],rating:4},
     {id:4,client:'מיכל גולן',phone:'058-4444444',device:'סמארטפון',service:'פתיחת נעילה',price:150,priority:'normal',desc:'',status:'done',date:'10/5/2026',notes:'',log:[],rating:5},
   ]);

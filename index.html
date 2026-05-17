@@ -57,6 +57,18 @@ body::before{
     radial-gradient(circle at 10% 85%, rgba(255,255,255,.22) 0px, rgba(255,255,255,0) 2px);
   background-size:100% 100%;
 }
+body::after{
+  content:'';
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:-1;
+  background:linear-gradient(120deg, rgba(130,208,255,.14), rgba(168,140,255,.06) 24%, rgba(255,255,255,0) 48%, rgba(255,217,106,.08) 72%, rgba(130,208,255,.12));
+  background-size:200% 200%;
+  opacity:.55;
+  animation:bgFlow 24s linear infinite;
+}
+@keyframes bgFlow{0%{background-position:0% 0%}50%{background-position:100% 100%}100%{background-position:0% 0%}}
 
 /* ── HEADER ── */
 .hdr{
@@ -71,22 +83,39 @@ body::before{
   box-shadow:0 4px 12px rgba(232,93,4,.3);}
 .hdr-text h1{font-size:16px;font-weight:900;color:var(--t1);}
 .hdr-text p{font-size:10px;color:var(--t2);}
+.hdr-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;}
 .hdr-track{
   padding:7px 14px;border-radius:20px;background:var(--acc-g);
   border:1px solid rgba(232,93,4,.2);color:var(--acc);
   font-size:12px;font-weight:700;cursor:pointer;
 }
-.hdr-admin{
+.hdr-admin,.hdr-business,.hdr-install{
   padding:7px 14px;border-radius:20px;background:rgba(255,255,255,.08);
   border:1px solid rgba(255,255,255,.12);color:var(--t1);
   font-size:12px;font-weight:700;cursor:pointer;
   transition:.2s;
 }
-.hdr-admin:hover{background:rgba(255,255,255,.14);}
+.hdr-admin:hover,.hdr-business:hover,.hdr-install:hover{background:rgba(255,255,255,.14);}
 
 /* ── SCROLL AREA ── */
 .scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;}
 .scroll::-webkit-scrollbar{display:none;}
+.splash-screen{
+  position:fixed;inset:0;background:#040509;display:flex;align-items:center;justify-content:center;flex-direction:column;
+  gap:18px;padding:24px;text-align:center;z-index:9999;transition:opacity .6s ease,visibility .6s ease;
+}
+.splash-screen.hide{opacity:0;visibility:hidden;}
+.splash-logo{font-size:34px;font-weight:900;letter-spacing:0.12em;color:#fff;text-transform:uppercase;line-height:1;}
+.splash-sub{font-size:14px;color:rgba(255,255,255,.7);max-width:320px;line-height:1.6;}
+.splash-phone{font-size:18px;font-weight:800;color:#63b3ff;text-shadow:0 0 18px rgba(99,179,255,.35);}
+.splash-spinner{width:72px;height:72px;position:relative;}
+.splash-spinner::before,
+.splash-spinner::after{
+  content:'';position:absolute;inset:0;border-radius:50%;border:6px solid rgba(255,255,255,.12);
+}
+.splash-spinner::before{border-top-color:rgba(130,208,255,.9);animation:spin 1.2s linear infinite;}
+.splash-spinner::after{transform:rotate(60deg);opacity:.6;}
+@keyframes spin{to{transform:rotate(360deg);}}
 .wrap{max-width:500px;margin:0 auto;padding:20px 16px calc(80px + var(--safe-bot));}
 
 /* ── SCREENS ── */
@@ -284,6 +313,12 @@ body::before{
 </style>
 </head>
 <body>
+<div class="splash-screen" id="splash-screen">
+  <div class="splash-logo">Eazy-Fix</div>
+  <div class="splash-spinner"></div>
+  <div class="splash-sub">קריאות שירות עסקיות ופרטיות מהירות, מודרניות ונוחות.</div>
+  <div class="splash-phone">050-333-6717</div>
+</div>
 
 <!-- HEADER -->
 <div class="hdr">
@@ -294,8 +329,12 @@ body::before{
       <p>שירות מקצועי ומהיר</p>
     </div>
   </div>
-  <div class="hdr-track" onclick="goTrack()">📍 מעקב</div>
-  <button class="hdr-admin" onclick="window.location.href='crm.html'">ניהול</button>
+  <div class="hdr-actions">
+    <div class="hdr-track" onclick="goTrack()">📍 מעקב</div>
+    <button class="hdr-business" onclick="window.location.href='business.html'">כניסת עסקים</button>
+    <button class="hdr-admin" onclick="window.location.href='crm.html'">ניהול</button>
+    <button class="hdr-install" id="install-header-btn" onclick="promptInstall()">📲 התקן</button>
+  </div>
 </div>
 
 <!-- SCROLL AREA -->
@@ -490,7 +529,14 @@ window.addEventListener('load',()=>{
   renderDevices();
   setupInstallBanner();
   if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+  showSplash();
 });
+
+function showSplash(){
+  const splash=document.getElementById('splash-screen');
+  if(!splash) return;
+  setTimeout(()=>{splash.classList.add('hide');},3400);
+}
 
 // ════════ DEVICES ════════
 function renderDevices(){
@@ -690,6 +736,19 @@ function sendWA(phone,msg){
 
 // ════════ INSTALL BANNER ════════
 let deferredPrompt=null;
+async function promptInstall(){
+  if(!deferredPrompt){
+    toast('אין אפשרות התקנה ישירה כרגע. במכשירי אייפון: שתף > הוסף למסך הבית');
+    return;
+  }
+  deferredPrompt.prompt();
+  const {outcome}=await deferredPrompt.userChoice;
+  if(outcome==='accepted'){
+    document.getElementById('install-banner').classList.remove('show');
+  }
+  deferredPrompt=null;
+}
+
 function setupInstallBanner(){
   window.addEventListener('beforeinstallprompt',e=>{
     e.preventDefault();deferredPrompt=e;

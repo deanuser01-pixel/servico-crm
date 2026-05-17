@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="כניסת עסקים | Eazy-Fix">
+<meta name="theme-color" content="#f97316">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>כניסת עסקים | Eazy-Fix</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#070918;--s1:rgba(10,15,34,0.92);--s2:rgba(15,23,53,0.92);--s3:#111c36;
+  --b1:#1d2c58;--b2:#2f4d95;
+  --acc:#82d0ff;--acc2:#a88cff;--acc-g:rgba(130,208,255,.16);
+  --green:#7de4a6;--green-s:rgba(125,228,166,.12);
+  --blue:#7db0ff;--blue-s:rgba(125,176,255,.08);
+  --yellow:#ffd86a;--red:#f16591;
+  --t1:#c7e0ff;--t2:#96b8ff;--t3:#7696d4;--t4:#8da6c9;
+  --r:16px;--rs:10px;
+  --safe-top:env(safe-area-inset-top);
+  --safe-bot:env(safe-area-inset-bottom);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html{height:100%;height:-webkit-fill-available;}
+body{
+  font-family:'Heebo',sans-serif;
+  background:radial-gradient(circle at 25% 18%, rgba(125,176,255,.16), transparent 16%),
+             radial-gradient(circle at 82% 14%, rgba(255,216,106,.12), transparent 12%),
+             linear-gradient(180deg,#02050d 0%,#061228 42%,#040815 100%);
+  color:var(--t1);
+  min-height:100%;display:flex;flex-direction:column;overflow:hidden;
+  padding-top:var(--safe-top);position:relative;overflow-x:hidden;
+}
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.65;
+  background-image:
+    radial-gradient(circle at 5% 8%, rgba(255,255,255,.8) 0px, rgba(255,255,255,0) 1px),
+    radial-gradient(circle at 18% 25%, rgba(255,255,255,.5) 0px, rgba(255,255,255,0) 1px),
+    radial-gradient(circle at 40% 12%, rgba(255,255,255,.7) 0px, rgba(255,255,255,0) 1px),
+    radial-gradient(circle at 70% 20%, rgba(255,255,255,.65) 0px, rgba(255,255,255,0) 1px),
+    radial-gradient(circle at 90% 40%, rgba(255,255,255,.4) 0px, rgba(255,255,255,0) 2px),
+    radial-gradient(circle at 30% 70%, rgba(255,255,255,.35) 0px, rgba(255,255,255,0) 2px),
+    radial-gradient(circle at 60% 80%, rgba(255,255,255,.28) 0px, rgba(255,255,255,0) 2px),
+    radial-gradient(circle at 10% 85%, rgba(255,255,255,.22) 0px, rgba(255,255,255,0) 2px);
+  background-size:100% 100%;
+}
+body::after{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:-1;
+  background:linear-gradient(110deg, rgba(130,208,255,.12), rgba(255,216,106,.08) 26%, rgba(255,255,255,0) 54%, rgba(168,140,255,.08));
+  background-size:220% 220%;opacity:.55;
+  animation:bgFlow 26s linear infinite;
+}
+@keyframes bgFlow{0%{background-position:0% 0%}50%{background-position:100% 100%}100%{background-position:0% 0%}}
+.hdr{background:var(--s1);border-bottom:1px solid var(--b1);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;box-shadow:0 2px 12px rgba(26,18,10,.06);}
+.hdr-logo{display:flex;align-items:center;gap:10px;}
+.hdr-icon{width:34px;height:34px;background:var(--acc);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 4px 12px rgba(232,93,4,.3);}
+.hdr-text h1{font-size:16px;font-weight:900;color:var(--t1);}
+.hdr-text p{font-size:10px;color:var(--t2);}
+.hdr-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;}
+.hdr-track{padding:7px 14px;border-radius:20px;background:var(--acc-g);border:1px solid rgba(232,93,4,.2);color:var(--acc);font-size:12px;font-weight:700;cursor:pointer;}
+.hdr-admin,.hdr-business{padding:7px 14px;border-radius:20px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:var(--t1);font-size:12px;font-weight:700;cursor:pointer;transition:.2s;}
+.hdr-admin:hover,.hdr-business:hover{background:rgba(255,255,255,.14);}
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+.scroll::-webkit-scrollbar{display:none;}
+.wrap{max-width:500px;margin:0 auto;padding:20px 16px calc(80px + var(--safe-bot));}
+.hero{text-align:center;padding:24px 0 20px;}
+.hero h2{font-size:26px;font-weight:900;line-height:1.2;margin-bottom:6px;}
+.hero h2 span{color:var(--acc);}
+.hero p{font-size:13px;color:var(--t2);}
+.card{background:var(--s1);border:1px solid var(--b1);border-radius:var(--r);padding:18px;margin-bottom:12px;box-shadow:0 2px 8px rgba(26,18,10,.05);}
+.card-title{font-size:13px;font-weight:800;color:var(--t1);margin-bottom:14px;}
+.svc-opts{display:flex;flex-direction:column;gap:8px;max-height:420px;overflow-y:auto;padding:10px;border:1px solid rgba(255,255,255,.08);border-radius:calc(var(--rs) + 4px);background:rgba(255,255,255,.03);box-shadow:inset 0 0 0 1px rgba(255,255,255,.04);}
+.svc-opt{padding:14px 16px;border:2px solid var(--b1);border-radius:var(--rs);cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:space-between;background:var(--s1);user-select:none;-webkit-user-select:none;}
+.svc-opt:active,.svc-opt.sel{border-color:var(--acc);background:var(--acc-g);}
+.so-n{font-size:13px;font-weight:700;}
+.so-p{font-size:14px;font-weight:900;color:var(--acc);}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:14px 22px;border-radius:var(--rs);font-size:14px;font-weight:800;cursor:pointer;border:none;font-family:'Heebo',sans-serif;transition:all .2s;width:100%;margin-bottom:8px;-webkit-user-select:none;user-select:none;}
+.btn:active{transform:scale(.98);}
+.btn-ghost{background:var(--s2);color:var(--t2);border:1px solid var(--b1);}
+.toast-c{position:fixed;top:calc(70px + var(--safe-top));left:50%;transform:translateX(-50%);z-index:999;pointer-events:none;}
+.toast{background:var(--t1);color:var(--bg);border-radius:20px;padding:10px 20px;font-size:13px;font-weight:700;white-space:nowrap;box-shadow:0 8px 24px rgba(26,18,10,.2);animation:tpop .3s ease;}
+@keyframes tpop{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@media (max-width:600px){.wrap{max-width:100%;padding:16px 12px calc(96px + var(--safe-bot));}.hdr-text h1{font-size:15px}.hero h2{font-size:22px}.btn{padding:12px 16px;font-size:13px}}
+</style>
+</head>
+<body>
+<div class="hdr">
+  <div class="hdr-logo">
+    <div class="hdr-icon">🔧</div>
+    <div class="hdr-text">
+      <h1>כניסת עסקים</h1>
+      <p>ניהול פניות עסקיות מהיר</p>
+    </div>
+  </div>
+  <div class="hdr-actions">
+    <div class="hdr-track" onclick="window.location.href='index.html'">🏠 בית</div>
+    <button class="hdr-admin" onclick="window.location.href='index.html'">חזור</button>
+  </div>
+</div>
+<div class="scroll">
+  <div class="wrap">
+    <div class="scr active" id="scr-companies">
+      <div class="hero">
+        <h2>בחר חברה<br>ברשימת <span>המנויים</span></h2>
+        <p>רק חברות מנויים יכולות להמשיך לבחירת סוג תיקון</p>
+      </div>
+      <div class="card">
+        <div class="card-title">חברות מנויים</div>
+        <div class="svc-opts" id="company-list"></div>
+      </div>
+      <div class="card" style="background:rgba(255,255,255,.05);">
+        <div style="font-size:13px;color:var(--t1);margin-bottom:10px;font-weight:700;">עדיין לא מנויים שלנו?</div>
+        <div style="font-size:12px;color:var(--t2);line-height:1.7;margin-bottom:14px;">הצטרף לתוכנית המנויים של Eazy-Fix וקבל שירות עסקי מהיר ואיכותי.</div>
+        <button class="btn btn-acc" onclick="openWhatsAppJoin()">📲 הצטרף למנויים</button>
+      </div>
+      <button class="btn btn-ghost" onclick="window.location.href='index.html'">← חזור לדף הבית</button>
+    </div>
+
+    <div class="scr" id="scr-categories">
+      <div class="hero">
+        <h2>בחר סוג תיקון עבור<br><span id="selected-company">החברה</span></h2>
+        <p>בחר מתוך הקטגוריות העסקיות שלנו</p>
+      </div>
+      <div class="card">
+        <div class="card-title">קטגוריות זמינות</div>
+        <div class="svc-opts" id="cat-list"></div>
+      </div>
+      <button class="btn btn-ghost" onclick="goToCompanies()">← בחר חברה אחרת</button>
+    </div>
+  </div>
+</div>
+<div class="toast-c" id="toast-c"></div>
+<script>
+const COMPANY_KEY='sc_subscribers';
+const categories=['תיקון מחשב','תיקון תקלה','תיקון מצלמות','טלפוניה','מצלמות ואינטרקום','שרתים','ביקור טכנאי'];
+let selectedCompany='';
+window.addEventListener('load',()=>{
+  renderCompanies();
+  renderCategories();
+});
+
+function loadCompanies(){
+  try{return JSON.parse(localStorage.getItem(COMPANY_KEY)||'null')||[];}catch{return [];} }
+function saveCompanies(data){localStorage.setItem(COMPANY_KEY,JSON.stringify(data));}
+
+function renderCompanies(){
+  const companies=loadCompanies();
+  const list=document.getElementById('company-list');
+  if(!companies.length){
+    list.innerHTML='<div class="empty" style="padding:20px;color:var(--t2);font-size:13px;">אין חברות מנויים כרגע.<br>לחץ על "הצטרף למנויים" כדי ליצור קשר.</div>';
+    return;
+  }
+  list.innerHTML=companies.map(c=>`
+    <div class="svc-opt" onclick="selectCompany('${encodeURIComponent(c)}')">
+      <span class="so-n">${c}</span>
+      <span class="so-p">➡</span>
+    </div>`).join('');
+}
+
+function renderCategories(){
+  document.getElementById('cat-list').innerHTML = categories.map(c=>`
+    <div class="svc-opt" onclick="chooseCat('${c}')">
+      <span class="so-n">${c}</span>
+      <span class="so-p">➡</span>
+    </div>`).join('');
+}
+
+function selectCompany(name){
+  selectedCompany=decodeURIComponent(name);
+  document.getElementById('selected-company').textContent=selectedCompany;
+  goToScreen('categories');
+}
+
+function chooseCat(name){
+  toast(`נבחרה קטגוריה: ${name}`);
+}
+
+function goToCompanies(){
+  goToScreen('companies');
+}
+
+function goToScreen(screen){
+  document.getElementById('scr-companies').classList.toggle('active', screen==='companies');
+  document.getElementById('scr-categories').classList.toggle('active', screen==='categories');
+  document.querySelector('.scroll').scrollTo(0,0);
+}
+
+function openWhatsAppJoin(){
+  const num='972503336717';
+  const msg='שלום, אני רוצה להצטרף למנויים עסקיים ב-Eazy-Fix';
+  window.open(`https://wa.me/${num}?text=${encodeURIComponent(msg)}`,'_blank');
+}
+
+function toast(msg){
+  const tc=document.getElementById('toast-c');
+  tc.innerHTML=`<div class="toast">${msg}</div>`;
+  setTimeout(()=>tc.innerHTML='',3000);
+}
+</script>
+</body>
+</html>
