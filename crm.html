@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ServiCo Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<style>
+:root {
+  --bg:#07090f; --s1:#0f1219; --s2:#161c28; --s3:#1e2535;
+  --b1:#263048; --b2:#344060;
+  --acc:#f97316; --acc2:#fb923c; --acc-g:rgba(249,115,22,.18);
+  --green:#22c55e; --blue:#3b82f6; --yellow:#eab308;
+  --red:#ef4444; --purple:#a855f7; --cyan:#06b6d4;
+  --t1:#eef2ff; --t2:#7986a8; --t3:#3d4d6e; --t4:#1e2535;
+  --r:14px; --rs:9px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;font-family:'Heebo',sans-serif;background:var(--bg);color:var(--t1);}
+
+/* ─── SCROLLBAR ─── */
+::-webkit-scrollbar{width:5px;} ::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--b1);border-radius:3px;}
+
+/* ─── LOGIN SCREEN ─── */
+.login-screen {
+  position:fixed;inset:0;z-index:9999;
+  background:var(--bg);
+  display:flex;align-items:center;justify-content:center;
+  flex-direction:column;
+}
+.login-screen::before {
+  content:'';position:fixed;inset:0;
+  background:radial-gradient(ellipse 700px 500px at 60% 20%,rgba(249,115,22,.07),transparent 70%),
+             radial-gradient(ellipse 400px 300px at 10% 80%,rgba(59,130,246,.05),transparent 70%);
+  pointer-events:none;
+}
+.login-box {
+  background:var(--s1);border:1px solid var(--b1);border-radius:20px;
+  padding:40px 44px;width:420px;max-width:95vw;
+  box-shadow:0 40px 80px rgba(0,0,0,.6);
+  position:relative;z-index:1;
+  animation:boxIn .4s cubic-bezier(.175,.885,.32,1.275);
+}
+@keyframes boxIn{from{opacity:0;transform:translateY(24px) scale(.96)}to{opacity:1;transform:none}}
+.login-logo{display:flex;align-items:center;gap:12px;margin-bottom:28px;}
+.login-logo .licon{width:44px;height:44px;background:var(--acc);border-radius:12px;
+  display:flex;align-items:center;justify-content:center;font-size:20px;
+  box-shadow:0 0 24px var(--acc-g);}
+.login-logo h1{font-size:20px;font-weight:900;}
+.login-logo p{font-size:11px;color:var(--t2);}
+.login-title{font-size:22px;font-weight:800;margin-bottom:6px;}
+.login-sub{font-size:13px;color:var(--t2);margin-bottom:24px;}
+.lf-group{margin-bottom:16px;}
+.lf-label{font-size:11px;color:var(--t2);font-weight:700;margin-bottom:6px;display:block;}
+.lf-input{width:100%;background:var(--s2);border:1px solid var(--b1);border-radius:var(--rs);
+  padding:12px 14px;font-size:14px;color:var(--t1);font-family:'Heebo',sans-serif;
+  outline:none;transition:border .15s;}
+.lf-input:focus{border-color:var(--acc);}
+.lf-input::placeholder{color:var(--t3);}
+.btn-login{width:100%;padding:13px;background:var(--acc);color:#fff;border:none;
+  border-radius:var(--rs);font-size:14px;font-weight:800;cursor:pointer;
+  font-family:'Heebo',sans-serif;transition:all .2s;margin-top:4px;
+  box-shadow:0 6px 20px rgba(249,115,22,.35);}
+.btn-login:hover{background:var(--acc2);transform:translateY(-1px);}
+.login-err{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);
+  color:var(--red);border-radius:var(--rs);padding:10px 14px;font-size:12px;
+  margin-bottom:14px;display:none;}
+.login-err.show{display:block;}
+.twofa-note{background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.25);
+  color:var(--blue);border-radius:var(--rs);padding:10px 14px;font-size:12px;
+  margin-bottom:14px;display:none;}
+.twofa-note.show{display:block;}
+
+/* ─── MAIN LAYOUT ─── */
+.app{display:none;height:100%;flex-direction:column;}
+.app.active{display:flex;}
+
+/* ─── TOPBAR ─── */
+.topbar{height:54px;background:var(--s1);border-bottom:1px solid var(--b1);
+  display:flex;align-items:center;padding:0 20px;gap:12px;flex-shrink:0;}
+.tb-logo{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:900;margin-left:16px;}
+.tb-logo .ti{width:30px;height:30px;background:var(--acc);border-radius:8px;
+  display:flex;align-items:center;justify-content:center;font-size:14px;
+  box-shadow:0 0 14px var(--acc-g);}
+.tb-spacer{flex:1;}
+.tb-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;
+  border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;border:none;
+  font-family:'Heebo',sans-serif;transition:all .18s;}
+.tb-acc{background:var(--acc);color:#fff;box-shadow:0 3px 10px var(--acc-g);}
+.tb-acc:hover{background:var(--acc2);}
+.tb-ghost{background:var(--s2);color:var(--t2);border:1px solid var(--b1);}
+.tb-ghost:hover{color:var(--t1);}
+.tb-red{background:rgba(239,68,68,.12);color:var(--red);border:1px solid rgba(239,68,68,.25);}
+.tb-red:hover{background:var(--red);color:#fff;}
+
+/* ─── BODY ─── */
+.app-body{display:flex;flex:1;overflow:hidden;}
+
+/* ─── SIDEBAR ─── */
+.sidebar{width:196px;background:var(--s1);border-left:1px solid var(--b1);
+  display:flex;flex-direction:column;padding:10px 7px;flex-shrink:0;}
+.ni{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:var(--rs);
+  cursor:pointer;font-size:13px;font-weight:600;color:var(--t2);
+  border:none;background:none;width:100%;text-align:right;
+  font-family:'Heebo',sans-serif;transition:all .15s;}
+.ni:hover{background:var(--s2);color:var(--t1);}
+.ni.active{background:var(--acc-g);color:var(--acc);border:1px solid rgba(249,115,22,.2);}
+.ni .ico{font-size:15px;}
+.nbadge{margin-right:auto;background:var(--acc);color:#fff;font-size:10px;
+  font-weight:800;border-radius:20px;padding:1px 6px;}
+.nsep{height:1px;background:var(--b1);margin:7px 5px;}
+.nfoot{margin-top:auto;padding:10px 12px;background:var(--s2);border-radius:var(--rs);
+  border:1px solid var(--b1);}
+.nf-name{font-size:11px;font-weight:700;}
+.nf-role{font-size:10px;color:var(--t2);}
+
+/* ─── MAIN ─── */
+.main{flex:1;overflow-y:auto;padding:22px;}
+.page{display:none;animation:fadeUp .22s ease;}
+.page.active{display:block;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ─── STATS ─── */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;}
+.sc{background:var(--s1);border:1px solid var(--b1);border-radius:var(--r);
+  padding:16px;position:relative;overflow:hidden;}
+.sc::after{content:'';position:absolute;bottom:-12px;left:-12px;
+  width:56px;height:56px;border-radius:50%;opacity:.1;}
+.sc.o::after{background:var(--acc)}.sc.b::after{background:var(--blue)}
+.sc.g::after{background:var(--green)}.sc.p::after{background:var(--purple)}
+.sv{font-size:28px;font-weight:900;line-height:1;}
+.sl{font-size:11px;color:var(--t2);margin-top:4px;}
+.si{position:absolute;top:12px;left:12px;font-size:18px;opacity:.22;}
+
+/* ─── SECTION HEADER ─── */
+.sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.st{font-size:14px;font-weight:800;}
+.ftabs{display:flex;gap:4px;}
+.ft{padding:5px 11px;border-radius:20px;font-size:11px;font-weight:700;
+  cursor:pointer;border:1px solid var(--b1);background:var(--s2);color:var(--t2);
+  font-family:'Heebo',sans-serif;transition:all .14s;}
+.ft.active{background:var(--acc);border-color:var(--acc);color:#fff;}
+.ft:hover:not(.active){color:var(--t1);}
+
+/* ─── CALL CARDS ─── */
+.clist{display:flex;flex-direction:column;gap:7px;}
+.cc{background:var(--s1);border:1px solid var(--b1);border-radius:var(--r);
+  padding:13px 15px;display:flex;align-items:center;gap:12px;
+  cursor:pointer;transition:all .17s;position:relative;overflow:hidden;}
+.cc::before{content:'';position:absolute;right:0;top:0;bottom:0;width:3px;}
+.cc.s-new::before{background:var(--blue)}.cc.s-approved::before{background:var(--acc)}
+.cc.s-picked::before{background:var(--yellow)}.cc.s-fixing::before{background:var(--purple)}
+.cc.s-ready::before{background:var(--green)}.cc.s-done::before{background:var(--t3)}
+.cc:hover{border-color:var(--b2);background:var(--s2);transform:translateX(-2px);}
+.cc-id{width:36px;height:36px;border-radius:9px;background:var(--s2);border:1px solid var(--b1);
+  display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;
+  flex-shrink:0;color:var(--t2);}
+.cc-info{flex:1;min-width:0;}
+.cc-name{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cc-sub{font-size:11px;color:var(--t2);margin-top:2px;}
+.cc-right{text-align:left;flex-shrink:0;}
+.cc-date{font-size:10px;color:var(--t2);}
+.cc-price{font-size:12px;font-weight:800;color:var(--acc);margin-top:2px;}
+
+/* ─── BADGE ─── */
+.badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:20px;
+  font-size:10px;font-weight:800;flex-shrink:0;white-space:nowrap;}
+.bn{background:rgba(59,130,246,.15);color:var(--blue);border:1px solid rgba(59,130,246,.3);}
+.ba{background:rgba(249,115,22,.15);color:var(--acc);border:1px solid rgba(249,115,22,.3);}
+.bpk{background:rgba(234,179,8,.15);color:var(--yellow);border:1px solid rgba(234,179,8,.3);}
+.bf{background:rgba(168,85,247,.15);color:var(--purple);border:1px solid rgba(168,85,247,.3);}
+.br{background:rgba(34,197,94,.15);color:var(--green);border:1px solid rgba(34,197,94,.3);}
+.bd{background:rgba(61,77,110,.3);color:var(--t2);border:1px solid var(--b1);}
+
+/* ─── MODAL ─── */
+.mov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);
+  backdrop-filter:blur(8px);z-index:500;align-items:center;justify-content:center;}
+.mov.open{display:flex;}
+.modal{background:var(--s1);border:1px solid var(--b1);border-radius:20px;
+  width:660px;max-width:96vw;max-height:92vh;overflow-y:auto;
+  box-shadow:0 40px 80px rgba(0,0,0,.7);animation:mIn .24s ease;}
+.modal::-webkit-scrollbar{width:4px;}
+.modal::-webkit-scrollbar-thumb{background:var(--b1);}
+@keyframes mIn{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+.mhdr{padding:20px 24px;border-bottom:1px solid var(--b1);
+  display:flex;align-items:flex-start;justify-content:space-between;}
+.mt{font-size:16px;font-weight:800;}
+.ms{font-size:11px;color:var(--t2);margin-top:3px;}
+.mx{width:28px;height:28px;border-radius:7px;background:var(--s2);border:1px solid var(--b1);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  font-size:13px;color:var(--t2);transition:all .14s;flex-shrink:0;}
+.mx:hover{background:var(--b1);color:var(--t1);}
+.mbody{padding:20px 24px;}
+.receipt-card{display:flex;flex-direction:column;gap:16px;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.18);}
+.receipt-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;}
+.receipt-tag{font-size:11px;text-transform:uppercase;letter-spacing:.16em;color:var(--acc);font-weight:900;margin-bottom:6px;}
+.receipt-name{font-size:18px;font-weight:900;line-height:1.1;}
+.receipt-sub{font-size:12px;color:var(--t2);margin-top:4px;}
+.receipt-total{font-size:28px;font-weight:900;color:var(--acc);}
+.receipt-lines{display:grid;gap:12px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08);}
+.receipt-row{display:flex;justify-content:space-between;font-size:12px;color:var(--t1);}
+.receipt-note{flex-direction:column;align-items:flex-start;gap:6px;}
+.receipt-note span:last-child{color:var(--t2);}
+
+/* ─── TRACK ─── */
+.track{display:flex;gap:0;margin-bottom:20px;overflow-x:auto;}
+.tst{flex:1;min-width:55px;display:flex;flex-direction:column;align-items:center;gap:4px;position:relative;}
+.tst:not(:last-child)::after{content:'';position:absolute;top:12px;left:0;width:100%;height:2px;background:var(--b1);z-index:0;}
+.tst.done:not(:last-child)::after{background:var(--acc);}
+.td{width:24px;height:24px;border-radius:50%;background:var(--s2);border:2px solid var(--b1);
+  display:flex;align-items:center;justify-content:center;font-size:10px;
+  position:relative;z-index:1;transition:all .3s;}
+.tst.done .td{background:var(--acc);border-color:var(--acc);}
+.tst.cur .td{background:var(--s1);border-color:var(--acc);box-shadow:0 0 0 4px var(--acc-g);}
+.tl{font-size:8px;color:var(--t2);text-align:center;font-weight:600;}
+.tst.done .tl,.tst.cur .tl{color:var(--acc);}
+
+/* ─── DETAIL GRID ─── */
+.dg{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:16px;}
+.di .dl{font-size:10px;color:var(--t2);margin-bottom:3px;font-weight:700;}
+.di .dv{font-size:13px;font-weight:600;}
+
+/* ─── FORM ─── */
+.fg{margin-bottom:12px;}
+.fl{font-size:11px;color:var(--t2);margin-bottom:5px;display:block;font-weight:700;}
+.fi,.fs,.ft{width:100%;background:var(--s2);border:1px solid var(--b1);border-radius:var(--rs);
+  padding:9px 12px;font-size:13px;font-family:'Heebo',sans-serif;color:var(--t1);
+  outline:none;transition:border .14s;}
+.fi:focus,.fs:focus,.ft:focus{border-color:var(--acc);}
+.fs option{background:var(--s2);}
+.ft{resize:vertical;min-height:62px;}
+.sep{height:1px;background:var(--b1);margin:14px 0;}
+.act-row{display:flex;gap:6px;flex-wrap:wrap;padding-top:14px;border-top:1px solid var(--b1);margin-top:14px;}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border-radius:7px;
+  font-size:11px;font-weight:700;cursor:pointer;border:none;
+  font-family:'Heebo',sans-serif;transition:all .17s;}
+.btn-g{background:rgba(34,197,94,.15);color:var(--green);border:1px solid rgba(34,197,94,.3);}
+.btn-g:hover{background:var(--green);color:#fff;}
+.btn-b{background:rgba(59,130,246,.15);color:var(--blue);border:1px solid rgba(59,130,246,.3);}
+.btn-b:hover{background:var(--blue);color:#fff;}
+.btn-y{background:rgba(234,179,8,.15);color:var(--yellow);border:1px solid rgba(234,179,8,.3);}
+.btn-y:hover{background:var(--yellow);color:#000;}
+.btn-p{background:rgba(168,85,247,.15);color:var(--purple);border:1px solid rgba(168,85,247,.3);}
+.btn-p:hover{background:var(--purple);color:#fff;}
+.btn-r{background:rgba(239,68,68,.15);color:var(--red);border:1px solid rgba(239,68,68,.3);}
+.btn-r:hover{background:var(--red);color:#fff;}
+.btn-wa{background:rgba(37,211,102,.15);color:#25d366;border:1px solid rgba(37,211,102,.3);}
+.btn-wa:hover{background:#25d366;color:#fff;}
+.btn-acc{background:var(--acc);color:#fff;}
+.btn-acc:hover{background:var(--acc2);}
+.stars{display:flex;gap:3px;}
+.star{font-size:17px;color:var(--t3);cursor:pointer;transition:color .1s;}
+.star.lit{color:var(--yellow);}
+
+/* ─── SETTINGS ─── */
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.scard{background:var(--s1);border:1px solid var(--b1);border-radius:var(--r);padding:18px;}
+.scard h3{font-size:12px;font-weight:800;color:var(--acc);margin-bottom:14px;}
+.svc-item{display:flex;align-items:center;justify-content:space-between;
+  padding:7px 10px;background:var(--s2);border-radius:var(--rs);
+  border:1px solid var(--b1);margin-bottom:5px;font-size:12px;}
+.svc-nm{font-weight:600;}
+.svc-pr{color:var(--acc);font-weight:800;}
+.ibt{width:22px;height:22px;border-radius:5px;background:var(--s1);border:1px solid var(--b1);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:10px;
+  color:var(--t2);transition:all .14s;}
+.ibt:hover{background:rgba(239,68,68,.2);color:var(--red);}
+.add-row{display:flex;gap:5px;margin-top:8px;}
+.add-row .fi{flex:1;}
+.fi-sm{width:70px!important;flex:none!important;}
+
+/* ─── TOGGLE ─── */
+.toggle-row{display:flex;align-items:center;justify-content:space-between;
+  padding:10px 0;border-bottom:1px solid var(--b1);}
+.toggle-row:last-child{border:none;}
+.tg-info h4{font-size:12px;font-weight:700;}
+.tg-info p{font-size:11px;color:var(--t2);margin-top:2px;}
+.toggle{position:relative;width:40px;height:22px;cursor:pointer;flex-shrink:0;}
+.toggle input{opacity:0;width:0;height:0;}
+.tg-slider{position:absolute;inset:0;background:var(--b1);border-radius:20px;transition:.3s;}
+.tg-slider::before{content:'';position:absolute;height:16px;width:16px;left:3px;bottom:3px;
+  background:#fff;border-radius:50%;transition:.3s;}
+input:checked+.tg-slider{background:var(--acc);}
+input:checked+.tg-slider::before{transform:translateX(18px);}
+
+/* ─── REPORTS ─── */
+.rg{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.rc{background:var(--s1);border:1px solid var(--b1);border-radius:var(--r);
+  padding:20px;text-align:center;}
+.rv{font-size:32px;font-weight:900;}
+.rl{font-size:11px;color:var(--t2);margin-top:4px;}
+
+/* ─── SEARCH ─── */
+.search{width:100%;background:var(--s1);border:1px solid var(--b1);border-radius:var(--rs);
+  padding:9px 13px;font-size:13px;color:var(--t1);font-family:'Heebo',sans-serif;
+  outline:none;margin-bottom:13px;}
+.search:focus{border-color:var(--acc);}
+.search::placeholder{color:var(--t3);}
+
+/* ─── EMPTY ─── */
+.empty{text-align:center;padding:44px;color:var(--t2);}
+.ei{font-size:40px;margin-bottom:10px;opacity:.3;}
+
+/* ─── TOAST ─── */
+.toastwrap{position:fixed;bottom:20px;left:24px;display:flex;flex-direction:column;gap:6px;z-index:9998;}
+.toast{background:var(--s1);border:1px solid var(--b1);border-radius:var(--rs);
+  padding:10px 16px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:8px;
+  box-shadow:0 8px 24px rgba(0,0,0,.5);animation:tIn .3s ease;min-width:230px;}
+@keyframes tIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+.toast.ok{border-color:rgba(34,197,94,.4);}
+.toast.info{border-color:rgba(59,130,246,.4);}
+.toast.err{border-color:rgba(239,68,68,.4);}
+
+/* ─── LOG ─── */
+.logrow{display:flex;justify-content:space-between;font-size:11px;
+  padding:5px 0;border-bottom:1px solid var(--b1);}
+.logrow:last-child{border:none;}
+
+/* 2FA PIN */
+.pin-inputs{display:flex;gap:8px;justify-content:center;margin:16px 0;}
+.pin-digit{width:46px;height:52px;border-radius:10px;background:var(--s2);
+  border:2px solid var(--b1);font-size:22px;font-weight:800;color:var(--t1);
+  text-align:center;font-family:'Heebo',sans-serif;outline:none;transition:border .15s;}
+.pin-digit:focus{border-color:var(--acc);}
+/* Mobile tweaks */
+@media (max-width:700px){
+  .login-box{width:92vw;padding:20px}
+  .tb-logo{font-size:13px}
+  .sidebar{display:none}
+  .main{padding:12px}
+  .login-title{font-size:18px}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════
+     LOGIN SCREEN
+═══════════════════════════════════════ -->
+<div class="login-screen" id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="licon">🔧</div>
+      <div>
+        <h1>ServiCo</h1>
+        <p>מערכת ניהול קריאות שירות</p>
+      </div>
+    </div>
+
+    <!-- STEP 1: PASSWORD -->
+    <div id="step-password">
+      <div class="login-title">ברוך הבא 👋</div>
+      <div class="login-sub">הזן סיסמה להמשך</div>
+      <div class="login-err" id="pw-err">סיסמה שגויה. נסה שוב.</div>
+      <div class="lf-group">
+        <label class="lf-label">סיסמה</label>
+        <input class="lf-input" type="password" id="pw-input" placeholder="••••••••"
+               onkeydown="if(event.key==='Enter') tryLogin()">
+      </div>
+      <button class="btn-login" onclick="tryLogin()">🔐 כניסה</button>
+    </div>
+
+    <!-- STEP 2: 2FA -->
+    <div id="step-2fa" style="display:none">
+      <div class="login-title">אימות דו-שלבי 🛡️</div>
+      <div class="login-sub">הזן את קוד ה-6 ספרות שנשלח למייל שלך</div>
+      <div class="twofa-note show" id="twofa-sent">📧 קוד נשלח — בדוק את תיבת הדואר שלך</div>
+      <div class="login-err" id="twofa-err">קוד שגוי. נסה שוב.</div>
+      <div class="pin-inputs" id="pin-inputs">
+        <input class="pin-digit" maxlength="1" id="pin0" oninput="pinNav(0)" onkeydown="pinKey(event,0)">
+        <input class="pin-digit" maxlength="1" id="pin1" oninput="pinNav(1)" onkeydown="pinKey(event,1)">
+        <input class="pin-digit" maxlength="1" id="pin2" oninput="pinNav(2)" onkeydown="pinKey(event,2)">
+        <input class="pin-digit" maxlength="1" id="pin3" oninput="pinNav(3)" onkeydown="pinKey(event,3)">
+        <input class="pin-digit" maxlength="1" id="pin4" oninput="pinNav(4)" onkeydown="pinKey(event,4)">
+        <input class="pin-digit" maxlength="1" id="pin5" oninput="pinNav(5)" onkeydown="pinKey(event,5)">
+      </div>
+      <button class="btn-login" onclick="verify2FA()">✅ אמת קוד</button>
+      <button onclick="backToPassword()" style="width:100%;margin-top:10px;padding:10px;background:none;border:none;color:var(--t2);cursor:pointer;font-family:'Heebo',sans-serif;font-size:12px;">← חזור</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     MAIN APP
+═══════════════════════════════════════ -->
+<div class="app" id="main-app">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="tb-logo"><div class="ti">🔧</div> ServiCo Admin</div>
+    <div class="tb-spacer"></div>
+    <button class="tb-btn tb-acc" onclick="openNewCall()">➕ קריאה חדשה</button>
+    <button class="tb-btn tb-ghost" onclick="openClientSite()">🌐 אתר לקוח</button>
+    <button class="tb-btn tb-red" onclick="logout()">🚪 יציאה</button>
+  </div>
+
+  <div class="app-body">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <button class="ni active" onclick="showPage('dashboard',this)"><span class="ico">📋</span> לוח בקרה<span class="nbadge" id="badge-cnt">0</span></button>
+      <button class="ni" onclick="showPage('history',this)"><span class="ico">📜</span> היסטוריה</button>
+      <button class="ni" onclick="showPage('users',this)"><span class="ico">👥</span> משתמשים</button>
+      <button class="ni" onclick="showPage('settings',this)"><span class="ico">⚙️</span> הגדרות</button>
+      <button class="ni" onclick="showPage('reports',this)"><span class="ico">📊</span> דוחות</button>
+      <div class="nsep"></div>
+      <div class="nfoot">
+        <div class="nf-name" id="nf-name">טכנאי</div>
+        <div class="nf-role" id="nf-role">ServiCo</div>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <div class="main">
+
+      <!-- DASHBOARD -->
+      <div class="page active" id="page-dashboard">
+        <div class="stats-row">
+          <div class="sc o"><div class="si">🔥</div><div class="sv" id="st-a" style="color:var(--acc)">0</div><div class="sl">פעילות</div></div>
+          <div class="sc b"><div class="si">🆕</div><div class="sv" id="st-n" style="color:var(--blue)">0</div><div class="sl">ממתינות</div></div>
+          <div class="sc g"><div class="si">✅</div><div class="sv" id="st-d" style="color:var(--green)">0</div><div class="sl">הושלמו</div></div>
+          <div class="sc p"><div class="si">💰</div><div class="sv" id="st-r" style="color:var(--purple);font-size:18px">₪0</div><div class="sl">הכנסות</div></div>
+        </div>
+        <div class="sh">
+          <div class="st">קריאות שירות</div>
+          <div class="ftabs">
+            <button class="ft active" onclick="setF('all',this)">הכל</button>
+            <button class="ft" onclick="setF('new',this)">חדשות</button>
+            <button class="ft" onclick="setF('active',this)">פעילות</button>
+            <button class="ft" onclick="setF('ready',this)">מוכן לאיסוף</button>
+          </div>
+        </div>
+        <div class="clist" id="clist"></div>
+      </div>
+
+      <!-- HISTORY -->
+      <div class="page" id="page-history">
+        <input class="search" id="hsearch" placeholder="🔍 חיפוש לפי שם, מכשיר, שירות..." oninput="renderHistory()">
+        <div class="clist" id="hlist"></div>
+      </div>
+
+      <!-- SETTINGS -->
+      <div class="page" id="page-settings">
+        <div class="sg">
+
+          <!-- Services -->
+          <div class="scard">
+            <h3>🛠️ שירותים ומחירים</h3>
+            <div id="svc-list"></div>
+            <div class="add-row">
+              <input class="fi" id="ns-name" placeholder="שם השירות">
+              <input class="fi fi-sm" id="ns-price" type="number" placeholder="₪">
+              <button class="btn btn-acc" onclick="addSvc()">➕</button>
+            </div>
+          </div>
+
+          <!-- Devices -->
+          <div class="scard">
+            <h3>📱 סוגי מכשירים</h3>
+            <div id="dev-list"></div>
+            <div class="add-row">
+              <input class="fi" id="nd-name" placeholder="סוג מכשיר">
+              <button class="btn btn-acc" onclick="addDev()">➕</button>
+            </div>
+          </div>
+
+          <!-- Security -->
+          <div class="scard">
+            <h3>🔐 אבטחה</h3>
+            <div class="fg">
+              <label class="fl">סיסמה נוכחית</label>
+              <input class="fi" type="password" id="cur-pw" placeholder="••••••••">
+            </div>
+            <div class="fg">
+              <label class="fl">סיסמה חדשה</label>
+              <input class="fi" type="password" id="new-pw" placeholder="••••••••">
+            </div>
+            <div style="font-size:11px;color:var(--t2);margin-bottom:10px">הסיסמה חייבת לכלול לפחות אות גדולה באנגלית וסימן.</div>
+            <div class="fg">
+              <label class="fl">אימות סיסמה חדשה</label>
+              <input class="fi" type="password" id="conf-pw" placeholder="••••••••">
+            </div>
+            <button class="btn btn-acc" style="width:100%;padding:9px;justify-content:center" onclick="changePW()">🔑 שנה סיסמה</button>
+            <div class="sep"></div>
+            <div class="toggle-row">
+              <div class="tg-info">
+                <h4>אימות דו-שלבי (2FA)</h4>
+                <p>שלח קוד למייל בכל כניסה</p>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" id="tg-2fa" onchange="toggle2FA(this.checked)">
+                <span class="tg-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Email / Notifications -->
+          <div class="scard">
+            <h3>📧 התראות מייל (EmailJS)</h3>
+            <div class="fg">
+              <label class="fl">מייל לקבלת התראות</label>
+              <input class="fi" id="notif-email" placeholder="admin@example.com">
+            </div>
+            <div class="fg">
+              <label class="fl">EmailJS Service ID</label>
+              <input class="fi" id="ejs-service" placeholder="service_xxxxxxx">
+            </div>
+            <div class="fg">
+              <label class="fl">EmailJS Template ID</label>
+              <input class="fi" id="ejs-template" placeholder="template_xxxxxxx">
+            </div>
+            <div class="fg">
+              <label class="fl">EmailJS Public Key</label>
+              <input class="fi" id="ejs-key" placeholder="XXXXXXXXXXXXXXXXX">
+            </div>
+            <button class="btn btn-b" style="width:100%;padding:9px;justify-content:center;margin-bottom:8px" onclick="testEmail()">📨 שלח מייל בדיקה</button>
+            <button class="btn btn-acc" style="width:100%;padding:9px;justify-content:center" onclick="saveSettings()">💾 שמור הכל</button>
+            <div style="margin-top:12px;padding:10px;background:var(--s2);border-radius:var(--rs);font-size:11px;color:var(--t2);line-height:1.8">
+              📌 <strong style="color:var(--t1)">הגדרת EmailJS:</strong><br>
+              1. צור חשבון ב-<a href="https://emailjs.com" target="_blank" style="color:var(--acc)">emailjs.com</a><br>
+              2. חבר את Gmail שלך כ-Email Service<br>
+              3. צור Email Template עם המשתנים:<br>
+              &nbsp;&nbsp;{{client_name}}, {{device}}, {{service}}, {{call_id}}<br>
+              4. הכנס את המפתחות למעלה ולחץ שמור
+            </div>
+          </div>
+
+          <!-- Tech Info -->
+          <div class="scard">
+            <h3>👨‍🔧 פרטי טכנאי</h3>
+            <div class="fg"><label class="fl">שם מלא</label><input class="fi" id="set-name"></div>
+            <div class="fg"><label class="fl">שם עסק</label><input class="fi" id="set-biz"></div>
+            <div class="fg"><label class="fl">טלפון</label><input class="fi" id="set-phone"></div>
+            <div class="fg"><label class="fl">מספר וואטסאפ עסקי</label><input class="fi" id="set-wa" placeholder="+972501234567"></div>
+            <button class="btn btn-acc" style="width:100%;padding:9px;justify-content:center" onclick="saveSettings()">💾 שמור</button>
+          </div>
+
+          <!-- PWA Link -->
+          <div class="scard">
+            <h3>📲 אפליקציית לקוח (PWA)</h3>
+            <div style="font-size:12px;color:var(--t2);line-height:2;margin-bottom:12px">
+              שתף עם לקוחות את קישור האפליקציה.<br>
+              הלקוח פותח בטלפון ➜ לוחץ "הוסף למסך הבית" ➜ מותקן!
+            </div>
+            <div class="fg">
+              <label class="fl">כתובת ה-PWA שלך</label>
+              <input class="fi" id="pwa-url" placeholder="https://yoursite.com/index.html" readonly
+                     value="">
+            </div>
+            <button class="btn btn-acc" style="width:100%;padding:9px;justify-content:center" onclick="copyPWA()">📋 העתק קישור</button>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- USERS -->
+      <div class="page" id="page-users">
+        <div class="sg">
+          <div class="scard" style="grid-column:1/-1;">
+            <h3>👥 משתמשים</h3>
+            <div id="user-list"></div>
+            <div class="add-row" style="margin-top:10px;flex-wrap:wrap;gap:10px;">
+              <input class="fi" id="user-name" placeholder="שם משתמש" style="flex:1;min-width:180px;">
+              <input class="fi" id="user-phone" placeholder="טלפון" style="flex:1;min-width:140px;">
+              <select class="fs" id="user-role" style="flex:1;min-width:140px;">
+                <option value="technician">טכנאי</option>
+                <option value="admin">מנהל</option>
+              </select>
+              <button class="btn btn-acc" onclick="createUser()">➕ צור משתמש</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- REPORTS -->
+      <div class="page" id="page-reports">
+        <div class="rg" id="rep-grid"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="mov" id="det-mov" onclick="closeDet(event)">
+  <div class="modal">
+    <div class="mhdr">
+      <div><div class="mt" id="det-t">קריאה</div><div class="ms" id="det-s"></div></div>
+      <div class="mx" onclick="closeDetD()">✕</div>
+    </div>
+    <div class="mbody" id="det-b"></div>
+  </div>
+</div>
+
+<!-- RECEIPT MODAL -->
+<div class="mov" id="receipt-mov" onclick="closeReceipt(event)">
+  <div class="modal">
+    <div class="mhdr">
+      <div><div class="mt" id="receipt-title">קבלה</div><div class="ms">תצוגה ועיצוב מודרני</div></div>
+      <div class="mx" onclick="document.getElementById('receipt-mov').classList.remove('open')">✕</div>
+    </div>
+    <div class="mbody" id="receipt-body"></div>
+    <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;">
+      <button class="btn btn-acc" style="flex:1;justify-content:center" onclick="sendReceipt()">📩 שלח קבלה</button>
+      <button class="btn btn-ghost" style="flex:1;justify-content:center" onclick="document.getElementById('receipt-mov').classList.remove('open')">✖ סגור</button>
+    </div>
+  </div>
+</div>
+
+<!-- NEW CALL MODAL -->
+<div class="mov" id="nc-mov" onclick="closeNC(event)">
+  <div class="modal">
+    <div class="mhdr">
+      <div><div class="mt">➕ קריאת שירות חדשה</div></div>
+      <div class="mx" onclick="document.getElementById('nc-mov').classList.remove('open')">✕</div>
+    </div>
+    <div class="mbody">
+      <div class="dg">
+        <div class="fg"><label class="fl">שם לקוח *</label><input class="fi" id="nc-name" placeholder="ישראל ישראלי"></div>
+        <div class="fg"><label class="fl">טלפון *</label><input class="fi" id="nc-phone" placeholder="050-0000000"></div>
+        <div class="fg"><label class="fl">סוג מכשיר</label><select class="fs" id="nc-dev"></select></div>
+        <div class="fg"><label class="fl">סוג שירות</label><select class="fs" id="nc-svc"></select></div>
+        <div class="fg"><label class="fl">מחיר (₪)</label><input class="fi" id="nc-price" type="number" placeholder="0"></div>
+        <div class="fg"><label class="fl">עדיפות</label>
+          <select class="fs" id="nc-pri"><option value="normal">רגילה</option><option value="urgent">דחופה 🔴</option></select></div>
+      </div>
+      <div class="fg"><label class="fl">תיאור</label><textarea class="ft" id="nc-desc"></textarea></div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-acc" style="flex:1;padding:10px;justify-content:center" onclick="createCall()">✅ פתח קריאה</button>
+        <button class="btn" style="background:var(--s2);color:var(--t2);border:1px solid var(--b1)" onclick="document.getElementById('nc-mov').classList.remove('open')">ביטול</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toastwrap" id="toastwrap"></div>
+
+<script>
+// ════════════════════════════════════════════
+//  DATA
+// ════════════════════════════════════════════
+const KC='sc_calls',KS='sc_services',KST='sc_settings',KSEC='sc_security',KUSERS='sc_users';
+
+const defSvc=()=>[
+  // Smartphone
+  {id:1,name:'סמארטפון — החלפת מסך',price:400},
+  {id:2,name:'סמארטפון — החלפת סוללה',price:140},
+  {id:3,name:'סמארטפון — תיקון שקע טעינה',price:95},
+  {id:4,name:'סמארטפון — פתיחת נעילה',price:175},
+  {id:5,name:'סמארטפון — שחזור נתונים',price:230},
+  // Laptop (מחשב נייד)
+  {id:6,name:'מחשב נייד — החלפת מסך',price:800},
+  {id:7,name:'מחשב נייד — החלפת סוללה',price:450},
+  {id:8,name:'מחשב נייד — שדרוג SSD',price:400},
+  {id:9,name:'מחשב נייד — שדרוג RAM',price:250},
+  {id:10,name:'מחשב נייד — החלפת מקלדת',price:250},
+  {id:11,name:'מחשב נייד — ניקוי מאוורר/תחזוקה',price:200},
+  {id:12,name:'מחשב נייד — שחזור נתונים',price:350},
+  // Desktop (מחשב שולחני)
+  {id:13,name:'מחשב שולחני — ספק כוח / בדיקה',price:250},
+  {id:14,name:'מחשב שולחני — שדרוג SSD',price:350},
+  {id:15,name:'מחשב שולחני — התקנת מערכת הפעלה',price:150},
+  {id:16,name:'מחשב שולחני — אבחון חומרה',price:180},
+  {id:17,name:'מחשב שולחני — שחזור נתונים',price:300}
+];
+const defSet=()=>({
+  name:'יוסי לוי',biz:'קריאות שירות | Eazy-Fix',phone:'050-1234567',
+  wa:'+972501234567',
+  devices:['מחשב נייד','מחשב שולחני','סמארטפון','טאבלט','שעון חכם','אוזניות'],
+  notifEmail:'',ejsService:'',ejsTemplate:'',ejsKey:'',pwaUrl:''
+});
+const defSec=()=>({password:'Aa123456!',twofa:false,adminEmail:''});
+
+const validPassword=p=>{
+  return p.length>=6 && /[A-Z]/.test(p) && /[^A-Za-z0-9]/.test(p);
+};
+
+const lj=k=>{try{return JSON.parse(localStorage.getItem(k)||'null');}catch{return null;}};
+const sj=(k,d)=>localStorage.setItem(k,JSON.stringify(d));
+const loadCalls=()=>lj(KC)||[];
+const saveCalls=d=>sj(KC,d);
+const loadSvc=()=>lj(KS)||defSvc();
+const saveSvc=d=>sj(KS,d);
+const loadSet=()=>({...defSet(),...(lj(KST)||{})});
+const saveSet=d=>sj(KST,d);
+const loadSec=()=>({...defSec(),...(lj(KSEC)||{})});
+const saveSec=d=>sj(KSEC,d);
+const defUsers=()=>[
+  {id:1,name:'יוסי לוי',role:'admin',phone:'050-1234567'},
+  {id:2,name:'אבי כהן',role:'technician',phone:'050-7654321'}
+];
+const loadUsers=()=>lj(KUSERS)||defUsers();
+const saveUsers=d=>sj(KUSERS,d);
+
+const S_ORD=['new','approved','picked','fixing','ready','done'];
+const S_LBL={new:'חדשה',approved:'מאושרת',picked:'נאסף',fixing:'בתיקון',ready:'מוכן לאיסוף',done:'הושלם'};
+const S_BDG={new:'bn',approved:'ba',picked:'bpk',fixing:'bf',ready:'br',done:'bd'};
+const S_COL={new:'var(--blue)',approved:'var(--acc)',picked:'var(--yellow)',fixing:'var(--purple)',ready:'var(--green)',done:'var(--t3)'};
+
+const nowStr=()=>new Date().toLocaleString('he-IL');
+const todayStr=()=>new Date().toLocaleDateString('he-IL');
+const nextId=()=>{const c=loadCalls();return c.length?Math.max(...c.map(x=>x.id))+1:1;};
+const nextUserId=()=>{const u=loadUsers();return u.length?Math.max(...u.map(x=>x.id))+1:1;};
+
+let filterMode='all';
+let twoFACode='';
+
+// ════════════════════════════════════════════
+//  EMAILJS INIT
+// ════════════════════════════════════════════
+function initEmailJS(){
+  const set=loadSet();
+  if(set.ejsKey) emailjs.init(set.ejsKey);
+}
+
+function sendNotifEmail(call){
+  const set=loadSet();
+  if(!set.ejsService||!set.ejsTemplate||!set.ejsKey||!set.notifEmail) return;
+  emailjs.send(set.ejsService,set.ejsTemplate,{
+    to_email:set.notifEmail,
+    call_id:call.id,
+    client_name:call.client,
+    client_phone:call.phone,
+    device:call.device,
+    service:call.service,
+    price:call.price||'—',
+    date:call.date,
+    desc:call.desc||'—'
+  }).then(()=>toast('📧 מייל נשלח','ok')).catch(e=>toast('שגיאת מייל: '+e.text,'err'));
+}
+
+function testEmail(){
+  const set=loadSet();
+  if(!set.ejsService||!set.ejsTemplate||!set.ejsKey||!set.notifEmail){
+    toast('מלא את כל פרטי EmailJS קודם','err'); return;
+  }
+  initEmailJS();
+  emailjs.send(set.ejsService,set.ejsTemplate,{
+    to_email:set.notifEmail,call_id:'TEST',client_name:'בדיקה',
+    client_phone:'050-0000000',device:'סמארטפון',service:'בדיקת מייל',
+    price:'—',date:todayStr(),desc:'מייל בדיקה ממערכת ServiCo'
+  }).then(()=>toast('✅ מייל בדיקה נשלח!','ok')).catch(e=>toast('שגיאה: '+e.text,'err'));
+}
+
+// ════════════════════════════════════════════
+//  LOGIN / 2FA
+// ════════════════════════════════════════════
+function tryLogin(){
+  const sec=loadSec();
+  const pw=document.getElementById('pw-input').value;
+  const err=document.getElementById('pw-err');
+  if(pw!==sec.password){err.classList.add('show');document.getElementById('pw-input').value='';return;}
+  err.classList.remove('show');
+  if(sec.twofa&&sec.adminEmail){
+    send2FACode(sec.adminEmail);
+    document.getElementById('step-password').style.display='none';
+    document.getElementById('step-2fa').style.display='block';
+    document.getElementById('pin0').focus();
+  } else {
+    enterApp();
+  }
+}
+
+function send2FACode(email){
+  twoFACode=String(Math.floor(100000+Math.random()*900000));
+  const set=loadSet();
+  initEmailJS();
+  // Send via emailjs if configured, else show in console for dev
+  if(set.ejsService&&set.ejsTemplate&&set.ejsKey){
+    emailjs.send(set.ejsService,set.ejsTemplate,{
+      to_email:email,call_id:'2FA',client_name:'קוד אימות',
+      client_phone:'—',device:'—',service:'קוד האימות שלך: '+twoFACode,
+      price:'—',date:nowStr(),desc:'קוד זה תקף ל-5 דקות'
+    }).then(()=>document.getElementById('twofa-sent').textContent='📧 קוד נשלח ל-'+email)
+      .catch(()=>{});
+  }
+  // Dev fallback — show code in toast
+  toast('🔑 קוד 2FA (dev): '+twoFACode,'info');
+  setTimeout(()=>{twoFACode='';},300000);
+}
+
+function pinNav(i){
+  const v=document.getElementById('pin'+i).value;
+  if(v&&i<5) document.getElementById('pin'+(i+1)).focus();
+  // Auto verify when all filled
+  const code=[0,1,2,3,4,5].map(n=>document.getElementById('pin'+n).value).join('');
+  if(code.length===6) verify2FA();
+}
+
+function pinKey(e,i){
+  if(e.key==='Backspace'&&!document.getElementById('pin'+i).value&&i>0)
+    document.getElementById('pin'+(i-1)).focus();
+}
+
+function verify2FA(){
+  const code=[0,1,2,3,4,5].map(n=>document.getElementById('pin'+n).value).join('');
+  const err=document.getElementById('twofa-err');
+  if(code===twoFACode){err.style.display='none';enterApp();}
+  else{err.classList.add('show');[0,1,2,3,4,5].forEach(n=>{document.getElementById('pin'+n).value='';});document.getElementById('pin0').focus();}
+}
+
+function backToPassword(){
+  document.getElementById('step-2fa').style.display='none';
+  document.getElementById('step-password').style.display='block';
+  document.getElementById('pw-input').value='';
+}
+
+function enterApp(){
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('main-app').classList.add('active');
+  initEmailJS();
+  loadSettingsUI();
+  renderDashboard();
+  toast('ברוך הבא! 👋','ok');
+}
+
+function logout(){
+  document.getElementById('main-app').classList.remove('active');
+  document.getElementById('login-screen').style.display='flex';
+  document.getElementById('step-password').style.display='block';
+  document.getElementById('step-2fa').style.display='none';
+  document.getElementById('pw-input').value='';
+}
+
+// ════════════════════════════════════════════
+//  PASSWORD CHANGE
+// ════════════════════════════════════════════
+function changePW(){
+  const cur=document.getElementById('cur-pw').value;
+  const nw=document.getElementById('new-pw').value;
+  const cf=document.getElementById('conf-pw').value;
+  const sec=loadSec();
+  if(cur!==sec.password){toast('סיסמה נוכחית שגויה','err');return;}
+  if(!validPassword(nw)){toast('הסיסמה חייבת לכלול לפחות אות גדולה באנגלית, סימן ולהיות באורך 6 תווים לפחות','err');return;}
+  if(nw!==cf){toast('הסיסמאות אינן תואמות','err');return;}
+  sec.password=nw;
+  saveSec(sec);
+  ['cur-pw','new-pw','conf-pw'].forEach(id=>document.getElementById(id).value='');
+  toast('✅ סיסמה שונתה בהצלחה','ok');
+}
+
+function toggle2FA(on){
+  const sec=loadSec();
+  const set=loadSet();
+  if(on&&!set.notifEmail){toast('הזן מייל לניהול קודם','err');document.getElementById('tg-2fa').checked=false;return;}
+  sec.twofa=on;
+  sec.adminEmail=set.notifEmail;
+  saveSec(sec);
+  toast(on?'🛡️ 2FA הופעל':'2FA כובה','ok');
+}
+
+// ════════════════════════════════════════════
+//  NAVIGATION
+// ════════════════════════════════════════════
+function showPage(name,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelectorAll('.ni').forEach(n=>n.classList.remove('active'));
+  el.classList.add('active');
+  if(name==='history') renderHistory();
+  if(name==='users') renderUsers();
+  if(name==='settings') loadSettingsUI();
+  if(name==='reports') renderReports();
+}
+
+// ════════════════════════════════════════════
+//  DASHBOARD
+// ════════════════════════════════════════════
+function renderDashboard(){
+  const calls=loadCalls();
+  const active=calls.filter(c=>c.status!=='done');
+  const newC=calls.filter(c=>c.status==='new');
+  const done=calls.filter(c=>c.status==='done');
+  const rev=done.reduce((s,c)=>s+(parseInt(c.price)||0),0);
+  document.getElementById('st-a').textContent=active.length;
+  document.getElementById('st-n').textContent=newC.length;
+  document.getElementById('st-d').textContent=done.length;
+  document.getElementById('st-r').textContent='₪'+rev.toLocaleString();
+  const b=document.getElementById('badge-cnt');
+  b.textContent=newC.length; b.style.display=newC.length?'':'none';
+
+  let shown=calls.filter(c=>c.status!=='done');
+  if(filterMode==='new') shown=newC;
+  if(filterMode==='active') shown=calls.filter(c=>['approved','picked','fixing'].includes(c.status));
+  if(filterMode==='ready') shown=calls.filter(c=>c.status==='ready');
+
+  const list=document.getElementById('clist');
+  list.innerHTML='';
+  if(!shown.length){list.innerHTML='<div class="empty"><div class="ei">🎉</div><p>אין קריאות להצגה</p></div>';return;}
+  shown.forEach(c=>list.appendChild(makeCard(c)));
+}
+
+function makeCard(c){
+  const d=document.createElement('div');
+  d.className=`cc s-${c.status}`;
+  d.onclick=()=>openDet(c.id);
+  d.innerHTML=`
+    <div class="cc-id">#${c.id}</div>
+    <div class="cc-info">
+      <div class="cc-name">${c.client}${c.priority==='urgent'?' 🔴':''}</div>
+      <div class="cc-sub">📱 ${c.device} &nbsp;|&nbsp; 🔧 ${c.service}</div>
+    </div>
+    <div class="cc-right"><div class="cc-date">${c.date}</div>${c.price?`<div class="cc-price">₪${c.price}</div>`:''}</div>
+    <span class="badge ${S_BDG[c.status]}">${S_LBL[c.status]}</span>`;
+  return d;
+}
+
+function setF(mode,el){
+  filterMode=mode;
+  document.querySelectorAll('.ft').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  renderDashboard();
+}
+
+function renderUsers(){
+  const users=loadUsers();
+  const list=document.getElementById('user-list');
+  if(!list) return;
+  if(!users.length){
+    list.innerHTML='<div class="empty-state">אין משתמשים כרגע. הוסף משתמש חדש.</div>';
+    return;
+  }
+  list.innerHTML=users.map(u=>`
+    <div class="scard" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+      <div>
+        <div style="font-size:14px;font-weight:800;color:var(--t1);">${u.name}</div>
+        <div style="font-size:12px;color:var(--t2);margin-top:4px;">${u.role==='admin'?'מנהל':'טכנאי'} • ${u.phone||'טלפון לא קיים'}</div>
+      </div>
+      <button class="btn btn-r" style="padding:8px 12px;" onclick="deleteUser(${u.id})">🗑️ מחק</button>
+    </div>
+  `).join('');
+}
+
+function createUser(){
+  const name=document.getElementById('user-name').value.trim();
+  const phone=document.getElementById('user-phone').value.trim();
+  const role=document.getElementById('user-role').value;
+  if(!name){toast('הזן שם משתמש','err');return;}
+  const users=loadUsers();
+  users.push({id:nextUserId(),name,phone,role});
+  saveUsers(users);
+  document.getElementById('user-name').value='';
+  document.getElementById('user-phone').value='';
+  renderUsers();
+  toast('משתמש חדש נוסף','ok');
+}
+
+function deleteUser(id){
+  const users=loadUsers().filter(u=>u.id!==id);
+  saveUsers(users);
+  renderUsers();
+  toast('המשתמש הוסר','ok');
+}
+
+// ════════════════════════════════════════════
+//  DETAIL MODAL
+// ════════════════════════════════════════════
+function openDet(id){
+  const calls=loadCalls();
+  const c=calls.find(x=>x.id===id);
+  if(!c) return;
+  document.getElementById('det-t').textContent=`קריאה #${c.id} — ${c.client}`;
+  document.getElementById('det-s').textContent=`${c.device} | ${c.service} | ${c.date}`;
+
+  const idx=S_ORD.indexOf(c.status);
+  const track=S_ORD.map((s,i)=>{
+    const cls=i<idx?'done':i===idx?'cur':'';
+    return `<div class="tst ${cls}"><div class="td">${i<idx?'✓':''}</div><div class="tl">${S_LBL[s]}</div></div>`;
+  }).join('');
+
+  const acts=buildActs(c);
+  document.getElementById('det-b').innerHTML=`
+    <div class="track">${track}</div>
+    <div class="dg">
+      <div class="di"><div class="dl">לקוח</div><div class="dv">${c.client}</div></div>
+      <div class="di"><div class="dl">טלפון</div><div class="dv">${c.phone}</div></div>
+      <div class="di"><div class="dl">מכשיר</div><div class="dv">${c.device}</div></div>
+      <div class="di"><div class="dl">שירות</div><div class="dv">${c.service}</div></div>
+      <div class="di"><div class="dl">מחיר</div><div class="dv" style="color:var(--acc)">${c.price?'₪'+c.price:'—'}</div></div>
+      <div class="di"><div class="dl">סטטוס</div><div class="dv"><span class="badge ${S_BDG[c.status]}">${S_LBL[c.status]}</span></div></div>
+    </div>
+    ${c.desc?`<div style="font-size:12px;color:var(--t2);margin-bottom:12px">📝 ${c.desc}</div>`:''}
+    <div class="sep"></div>
+    <div class="fg"><label class="fl">הערת טכנאי</label><input class="fi" id="d-note" value="${c.notes||''}"></div>
+    <div class="fg"><label class="fl">עדכון מחיר (₪)</label><input class="fi" id="d-price" type="number" value="${c.price||''}"></div>
+    <div class="fg"><label class="fl">דירוג לקוח</label>
+      <div class="stars">${[1,2,3,4,5].map(n=>`<span class="star${(c.rating||0)>=n?' lit':''}" onclick="rateCall(${id},${n})">★</span>`).join('')}</div>
+    </div>
+    <div class="act-row">${acts}</div>
+    ${c.log&&c.log.length?`<div class="sep"></div><div style="font-size:10px;font-weight:700;color:var(--t2);margin-bottom:7px">יומן שינויים</div>${c.log.map(e=>`<div class="logrow"><span style="color:${S_COL[e.status]||'var(--t2)'}">● ${S_LBL[e.status]||e.status}</span><span style="color:var(--t3)">${e.time}</span></div>`).join('')}`:''}
+  `;
+  document.getElementById('det-mov').classList.add('open');
+}
+
+function openReceipt(id){
+  const calls=loadCalls();
+  const c=calls.find(x=>x.id===id);
+  if(!c) return;
+  window.receiptId = id;
+  document.getElementById('receipt-title').textContent=`קבלה לקריאה #${c.id}`;
+  document.getElementById('receipt-body').innerHTML=`
+    <div class="receipt-card">
+      <div class="receipt-header">
+        <div>
+          <div class="receipt-tag">קבלה דיגיטלית</div>
+          <div class="receipt-name">${c.client}</div>
+          <div class="receipt-sub">${c.device} · ${c.service}</div>
+        </div>
+        <div class="receipt-total">₪${c.price||0}</div>
+      </div>
+      <div class="receipt-lines">
+        <div class="receipt-row"><span>מספר קריאה</span><span>#${c.id}</span></div>
+        <div class="receipt-row"><span>טלפון</span><span>${c.phone}</span></div>
+        <div class="receipt-row"><span>סטטוס</span><span>${S_LBL[c.status]}</span></div>
+        <div class="receipt-row"><span>תאריך</span><span>${c.date}</span></div>
+        ${c.desc?`<div class="receipt-row receipt-note"><span>הערות</span><span>${c.desc}</span></div>`:''}
+      </div>
+    </div>
+  `;
+  document.getElementById('receipt-mov').classList.add('open');
+}
+
+function closeReceipt(e){
+  if(e.target===document.getElementById('receipt-mov')) document.getElementById('receipt-mov').classList.remove('open');
+}
+
+function createReceiptPDF(c){
+  const { jsPDF } = window.jspdf || {};
+  if(!jsPDF){ toast('לא נטענה ספריית PDF','err'); return null; }
+  const pdf = new jsPDF({ unit:'pt', format:'a4', fontSize:12 });
+  const width = pdf.internal.pageSize.getWidth();
+  const margin = 40;
+  let y = 50;
+  pdf.setFont('Helvetica','bold');
+  pdf.setFontSize(22);
+  pdf.text('קבלה מסחרית', width - margin, y, { align: 'right' });
+  y += 30;
+  pdf.setDrawColor(200);
+  pdf.setLineWidth(1);
+  pdf.line(margin, y, width - margin, y);
+  y += 24;
+  pdf.setFontSize(11);
+  pdf.setFont('Helvetica','normal');
+  const details = [
+    ['מספר קריאה', `#${c.id}`],
+    ['תאריך', c.date],
+    ['סטטוס', S_LBL[c.status]],
+    ['לקוח', c.client],
+    ['טלפון', c.phone || '—'],
+    ['מכשיר', c.device],
+    ['שירות', c.service],
+    ['מחיר', `₪${c.price||0}`]
+  ];
+  details.forEach(([label,value])=>{
+    pdf.text(`${label}:`, width - margin, y, { align: 'right' });
+    pdf.text(value, margin, y, { align: 'left' });
+    y += 20;
+  });
+  if(c.desc){
+    y += 10;
+    pdf.setFont('Helvetica','bold');
+    pdf.text('הערות:', width - margin, y, { align: 'right' });
+    y += 18;
+    pdf.setFont('Helvetica','normal');
+    const split = pdf.splitTextToSize(c.desc, width - margin*2);
+    pdf.text(split, margin, y, { align: 'left' });
+    y += split.length * 16;
+  }
+  y += 20;
+  pdf.setDrawColor(200);
+  pdf.line(margin, y, width - margin, y);
+  y += 20;
+  pdf.setFont('Helvetica','bold');
+  pdf.text('תודה שספקתם לנו את השירות!', width - margin, y, { align: 'right' });
+  return pdf;
+}
+
+function sendReceipt(id){
+  id = id||window.receiptId;
+  const calls=loadCalls();
+  const c=calls.find(x=>x.id===id);
+  if(!c) return;
+  const pdf = createReceiptPDF(c);
+  if(!pdf) return;
+  const fileName = `receipt-${c.id}.pdf`;
+  const base64 = pdf.output('datauristring');
+  pdf.save(fileName);
+  const set = loadSet();
+  if(set.ejsService && set.ejsTemplate && set.ejsKey && set.notifEmail){
+    initEmailJS();
+    emailjs.send(set.ejsService, set.ejsTemplate, {
+      to_email: set.notifEmail,
+      client_name: c.client,
+      call_id: c.id,
+      device: c.device,
+      service: c.service,
+      price: c.price||'0',
+      date: c.date,
+      desc: c.desc||'—',
+      attachment: base64
+    }).then(()=>toast('📧 קבלה נשלחה במייל כקובץ PDF','ok'))
+      .catch(e=>toast('שגיאת שליחת קבלה: '+(e.text||e),'err'));
+  } else {
+    toast('✅ קבלה הורדה כ-PDF','ok');
+  }
+  document.getElementById('receipt-mov').classList.remove('open');
+}
+
+function buildActs(c){
+  let b='';
+  const map={
+    new:[['✅ אשר','approved','btn-g'],['❌ דחה','done','btn-r']],
+    approved:[['📦 אסף מכשיר','picked','btn-y']],
+    picked:[['🔧 התחל תיקון','fixing','btn-p']],
+    fixing:[['✅ מוכן לאיסוף','ready','btn-g']],
+    ready:[['🏁 סגור קריאה','done','btn']],
+  };
+  (map[c.status]||[]).forEach(([l,ns,cl])=>{
+    b+=`<button class="btn ${cl}" onclick="advStatus(${c.id},'${ns}')">${l}</button>`;
+  });
+  b+=`<button class="btn btn-b" onclick="openReceipt(${c.id})">🧾 קבלה</button>`;
+  b+=`<button class="btn btn-wa" onclick="sendWA(${c.id})">📱 וואטסאפ</button>`;
+  b+=`<button class="btn btn-b" onclick="saveNote(${c.id})">💾 שמור</button>`;
+  return b;
+}
+
+function saveNote(id){
+  const calls=loadCalls();
+  const c=calls.find(x=>x.id===id);
+  if(!c) return;
+  c.notes=document.getElementById('d-note').value;
+  c.price=document.getElementById('d-price').value;
+  saveCalls(calls); toast('נשמר ✓','ok');
+}
+
+function rateCall(id,r){
+  const calls=loadCalls();
+  const c=calls.find(x=>x.id===id);
+  if(c){c.rating=r;saveCalls(calls);}
+  document.querySelectorAll('#det-b .star').forEach((s,i)=>s.classList.toggle('lit',i<r));
+  toast(`דירוג ${r} ★`,'ok');
+}
+
+function advStatus(id,ns){
+  const calls=loadCalls();
+  const c=calls.find(x=>x.id===id);
+  if(!c) return;
+  c.notes=document.getElementById('d-note')?.value||c.notes;
+  c.price=document.getElementById('d-price')?.value||c.price;
+  c.status=ns;
+  (c.log=c.log||[]).push({status:ns,time:nowStr()});
+  saveCalls(calls);
+  closeDetD();
+  renderDashboard();
+  const msgs={approved:'✅ קריאה אושרה',picked:'📦 מכשיר נאסף',fixing:'🔧 תיקון התחיל',ready:'✅ מוכן לאיסוף',done:'🏁 קריאה נסגרה'};
+  toast(msgs[ns]||'עודכן','ok');
+  if(['approved','ready'].includes(ns)){
+    const waMsg={approved:`שלום ${c.client}! קריאה #${c.id} אושרה. ניצור קשר בקרוב 🔧`,ready:`שלום ${c.client}! המכשיר מוכן לאיסוף 📦 קריאה #${c.id}`};
+    sendWAMsg(c.phone,waMsg[ns]);
+  }
+}
+
+function sendWA(id){
+  const calls=loadCalls();
+  const c=calls.find(x=>x.id===id);
+  if(c) sendWAMsg(c.phone,`שלום ${c.client}! עדכון קריאה #${c.id}: ${S_LBL[c.status]}`);
+}
+function sendWAMsg(phone,msg){
+  const num=phone.replace(/\D/g,'');
+  const n=num.startsWith('0')?'972'+num.slice(1):num;
+  window.open(`https://wa.me/${n}?text=${encodeURIComponent(msg)}`,'_blank');
+}
+function closeDet(e){if(e.target===document.getElementById('det-mov'))closeDetD();}
+function closeDetD(){document.getElementById('det-mov').classList.remove('open');}
+
+// ════════════════════════════════════════════
+//  NEW CALL
+// ════════════════════════════════════════════
+function openNewCall(){
+  const set=loadSet(),svcs=loadSvc();
+  const ds=document.getElementById('nc-dev');
+  ds.innerHTML=set.devices.map(d=>`<option>${d}</option>`).join('');
+  const ss=document.getElementById('nc-svc');
+  ss.innerHTML=svcs.map(s=>`<option value="${s.name}|${s.price}">${s.name} — ₪${s.price}</option>`).join('');
+  document.getElementById('nc-mov').classList.add('open');
+}
+
+function openClientSite(){
+  window.open('index.html','_blank');
+}
+
+function createCall(){
+  const name=document.getElementById('nc-name').value.trim();
+  const phone=document.getElementById('nc-phone').value.trim();
+  if(!name||!phone){toast('יש להזין שם וטלפון','err');return;}
+  const sv=document.getElementById('nc-svc').value.split('|');
+  const calls=loadCalls();
+  const call={
+    id:nextId(),client:name,phone,
+    device:document.getElementById('nc-dev').value,
+    service:sv[0],price:document.getElementById('nc-price').value||sv[1],
+    priority:document.getElementById('nc-pri').value,
+    desc:document.getElementById('nc-desc').value,
+    status:'new',date:todayStr(),notes:'',
+    log:[{status:'new',time:nowStr()}],rating:0
+  };
+  calls.unshift(call);
+  saveCalls(calls);
+  document.getElementById('nc-mov').classList.remove('open');
+  ['nc-name','nc-phone','nc-desc','nc-price'].forEach(id=>document.getElementById(id).value='');
+  renderDashboard();
+  toast(`✅ קריאה #${call.id} נפתחה`,'ok');
+  sendNotifEmail(call);
+  sendWAMsg(phone,`שלום ${name}! קריאת שירות #${call.id} התקבלה. מכשיר: ${call.device}. נחזור בקרוב! 🔧`);
+}
+function closeNC(e){if(e.target===document.getElementById('nc-mov'))document.getElementById('nc-mov').classList.remove('open');}
+
+// ════════════════════════════════════════════
+//  HISTORY
+// ════════════════════════════════════════════
+function renderHistory(){
+  const s=(document.getElementById('hsearch')?.value||'').toLowerCase();
+  const calls=loadCalls();
+  const shown=calls.filter(c=>!s||c.client.toLowerCase().includes(s)||c.device.toLowerCase().includes(s)||c.service.toLowerCase().includes(s));
+  const list=document.getElementById('hlist');
+  list.innerHTML='';
+  if(!shown.length){list.innerHTML='<div class="empty"><div class="ei">🔍</div><p>לא נמצאו קריאות</p></div>';return;}
+  shown.forEach(c=>list.appendChild(makeCard(c)));
+}
+
+// ════════════════════════════════════════════
+//  SETTINGS
+// ════════════════════════════════════════════
+function loadSettingsUI(){
+  const set=loadSet(),sec=loadSec(),svcs=loadSvc();
+  document.getElementById('set-name').value=set.name||'';
+  document.getElementById('set-biz').value=set.biz||'';
+  document.getElementById('set-phone').value=set.phone||'';
+  document.getElementById('set-wa').value=set.wa||'';
+  document.getElementById('notif-email').value=set.notifEmail||'';
+  document.getElementById('ejs-service').value=set.ejsService||'';
+  document.getElementById('ejs-template').value=set.ejsTemplate||'';
+  document.getElementById('ejs-key').value=set.ejsKey||'';
+  document.getElementById('pwa-url').value=set.pwaUrl||window.location.href.replace('crm.html','index.html');
+  document.getElementById('tg-2fa').checked=sec.twofa||false;
+  renderSvcList(svcs); renderDevList(set.devices||[]);
+  document.getElementById('nf-name').textContent=set.name||'טכנאי';
+  document.getElementById('nf-role').textContent=set.biz||'ServiCo';
+}
+
+function saveSettings(){
+  const set=loadSet();
+  set.name=document.getElementById('set-name').value;
+  set.biz=document.getElementById('set-biz').value;
+  set.phone=document.getElementById('set-phone').value;
+  set.wa=document.getElementById('set-wa').value;
+  set.notifEmail=document.getElementById('notif-email').value;
+  set.ejsService=document.getElementById('ejs-service').value;
+  set.ejsTemplate=document.getElementById('ejs-template').value;
+  set.ejsKey=document.getElementById('ejs-key').value;
+  set.pwaUrl=document.getElementById('pwa-url').value;
+  saveSet(set);
+  initEmailJS();
+  document.getElementById('nf-name').textContent=set.name;
+  document.getElementById('nf-role').textContent=set.biz;
+  toast('✅ הגדרות נשמרו','ok');
+}
+
+function copyPWA(){
+  const url=document.getElementById('pwa-url').value;
+  navigator.clipboard?.writeText(url).then(()=>toast('📋 הקישור הועתק','ok')).catch(()=>toast('העתק ידנית','info'));
+}
+
+function renderSvcList(svcs){
+  document.getElementById('svc-list').innerHTML=svcs.map((s,i)=>`
+    <div class="svc-item"><span class="svc-nm">${s.name}</span>
+    <div style="display:flex;align-items:center;gap:8px"><span class="svc-pr">₪${s.price}</span>
+    <div class="ibt" onclick="delSvc(${i})">🗑</div></div></div>`).join('');
+}
+function renderDevList(devs){
+  document.getElementById('dev-list').innerHTML=devs.map((d,i)=>`
+    <div class="svc-item"><span class="svc-nm">${d}</span>
+    <div class="ibt" onclick="delDev(${i})">🗑</div></div>`).join('');
+}
+function addSvc(){
+  const nm=document.getElementById('ns-name').value.trim();
+  const pr=parseInt(document.getElementById('ns-price').value)||0;
+  if(!nm) return;
+  const svcs=loadSvc(); svcs.push({id:Date.now(),name:nm,price:pr}); saveSvc(svcs);
+  document.getElementById('ns-name').value=''; document.getElementById('ns-price').value='';
+  renderSvcList(svcs); toast('שירות נוסף ✓','ok');
+}
+function delSvc(i){const s=loadSvc();s.splice(i,1);saveSvc(s);renderSvcList(s);}
+function addDev(){
+  const d=document.getElementById('nd-name').value.trim(); if(!d) return;
+  const set=loadSet(); (set.devices=set.devices||[]).push(d); saveSet(set);
+  document.getElementById('nd-name').value=''; renderDevList(set.devices); toast('מכשיר נוסף ✓','ok');
+}
+function delDev(i){const set=loadSet();set.devices.splice(i,1);saveSet(set);renderDevList(set.devices);}
+
+// ════════════════════════════════════════════
+//  REPORTS
+// ════════════════════════════════════════════
+function renderReports(){
+  const calls=loadCalls();
+  const done=calls.filter(c=>c.status==='done');
+  const rev=done.reduce((s,c)=>s+(parseInt(c.price)||0),0);
+  const rats=done.filter(c=>c.rating>0);
+  const avgR=rats.length?(rats.reduce((s,c)=>s+c.rating,0)/rats.length).toFixed(1):'—';
+  const bySvc={};calls.forEach(c=>{bySvc[c.service]=(bySvc[c.service]||0)+1;});
+  const top=Object.entries(bySvc).sort((a,b)=>b[1]-a[1])[0];
+  document.getElementById('rep-grid').innerHTML=`
+    <div class="rc"><div class="rv" style="color:var(--acc)">${calls.length}</div><div class="rl">📋 סה"כ קריאות</div></div>
+    <div class="rc"><div class="rv" style="color:var(--green)">${done.length}</div><div class="rl">✅ הושלמו</div></div>
+    <div class="rc"><div class="rv" style="color:var(--purple)">₪${rev.toLocaleString()}</div><div class="rl">💰 הכנסות</div></div>
+    <div class="rc"><div class="rv" style="color:var(--yellow)">${avgR}</div><div class="rl">⭐ דירוג ממוצע</div></div>
+    <div class="rc" style="grid-column:1/-1;text-align:right;padding:16px 20px">
+      <div style="font-size:13px;line-height:2.2">
+        <div>🔧 שירות מבוקש ביותר: <strong>${top?top[0]+' ('+top[1]+' קריאות)':'—'}</strong></div>
+        <div>💰 ממוצע לקריאה: <strong>${done.length?'₪'+Math.round(rev/done.length):'—'}</strong></div>
+        <div>📊 פעילות: <strong>${calls.filter(c=>c.status!=='done').length} קריאות פתוחות</strong></div>
+      </div>
+    </div>`;
+}
+
+// ════════════════════════════════════════════
+//  TOAST
+// ════════════════════════════════════════════
+function toast(msg,type='info'){
+  const w=document.getElementById('toastwrap');
+  const d=document.createElement('div');
+  d.className=`toast ${type}`;
+  const icon={ok:'✅',info:'ℹ️',err:'❌'}[type]||'ℹ️';
+  d.innerHTML=`<span>${icon}</span>${msg}`;
+  w.appendChild(d);
+  setTimeout(()=>d.remove(),3500);
+}
+
+// ════════════════════════════════════════════
+//  INIT — Demo data
+// ════════════════════════════════════════════
+if(!localStorage.getItem(KC)){
+  saveCalls([
+    {id:1,client:'ישראל כהן',phone:'050-1111111',device:'סמארטפון',service:'החלפת מסך',price:350,priority:'normal',desc:'מסך שבור',status:'new',date:'13/5/2026',notes:'',log:[{status:'new',time:'13/5/2026 09:00'}],rating:0},
+    {id:2,client:'שרה לוי',phone:'052-2222222',device:'מחשב נייד',service:'שחזור נתונים',price:200,priority:'urgent',desc:'דיסק קשיח',status:'fixing',date:'12/5/2026',notes:'',log:[{status:'new',time:'12/5/2026 10:00'},{status:'approved',time:'12/5/2026 11:00'},{status:'picked',time:'12/5/2026 14:00'},{status:'fixing',time:'13/5/2026 09:00'}],rating:0},
+    {id:3,client:'דוד אברהם',phone:'054-3333333',device:'טאבלט',service:'החלפת סוללה',price:120,priority:'normal',desc:'',status:'ready',date:'11/5/2026',notes:'',log:[],rating:4},
+    {id:4,client:'מיכל גולן',phone:'058-4444444',device:'סמארטפון',service:'פתיחת נעילה',price:150,priority:'normal',desc:'',status:'done',date:'10/5/2026',notes:'',log:[],rating:5},
+  ]);
+}
+</script>
+</body>
+</html>
